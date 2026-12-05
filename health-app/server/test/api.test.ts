@@ -354,4 +354,6 @@ test("config refuses unsafe settings", () => {
   assert.throws(() => loadConfig({ ...good, JWT_SECRET: "short" }), /JWT_SECRET/);
   assert.throws(() => loadConfig({ ...good, NODE_ENV: "production", AI_MOCK: "true" }), /AI_MOCK/);
   assert.equal(loadConfig(good).aiModel, "claude-opus-5-5");
+  assert.equal(loadConfig({ ...good, AI_MOCK: "auto" }).aiMock, true);
+  assert.equal(loadConfig({ ...good, AI_MOCK: "auto", ANTHROPIC_API_KEY: "key" }).aiMock, false);
 });

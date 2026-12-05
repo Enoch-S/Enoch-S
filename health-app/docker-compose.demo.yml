@@ -1,0 +1,45 @@
+# Trial setup: backend + database on your own computer, nothing to configure.
+#
+#   docker compose -f docker-compose.demo.yml up -d --build
+#
+# Without ANTHROPIC_API_KEY the assistant answers from a fixed demo script.
+# To try the real AI, put ANTHROPIC_API_KEY=... in a .env file next to this
+# file and run the same command again.
+#
+# For testing on your own network only: the passwords below are public.
+# Use docker-compose.yml for a real deployment.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: health
+      POSTGRES_PASSWORD: health-demo
+      POSTGRES_DB: health
+    volumes:
+      - demo-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U health -d health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: ./server
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://health:health-demo@db:5432/health
+      JWT_SECRET: demo-only-secret-do-not-use-in-production-0000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Scripted replies unless a key is provided.
+      AI_MOCK: ${AI_MOCK:-auto}
+    volumes:
+      - demo-uploads:/data/uploads
+    ports:
+      - "4000:4000"
+
+volumes:
+  demo-pgdata:
+  demo-uploads:

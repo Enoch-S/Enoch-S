@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, LanguageSwitch, Txt } from "@/components/ui";
+import { CAN_CHANGE_SERVER } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { colors, space } from "@/lib/theme";
 
@@ -31,6 +32,9 @@ export default function Welcome() {
       <View style={{ gap: space.sm }}>
         <Button label={t("createAccount")} onPress={() => router.push("/register")} />
         <Button kind="ghost" label={t("haveAccount")} onPress={() => router.push("/login")} />
+        {CAN_CHANGE_SERVER ? (
+          <Button kind="ghost" icon="settings-outline" label={t("serverSettings")} onPress={() => router.push("/server")} />
+        ) : null}
       </View>
     </SafeAreaView>
   );

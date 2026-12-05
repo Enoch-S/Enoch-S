@@ -1,5 +1,12 @@
-{
-  "expo": {
+import type { ExpoConfig } from "expo/config";
+
+// Trial builds (APP_VARIANT=trial) may be pointed at a backend on the local
+// network over plain http, which Android blocks by default. Release builds
+// keep the default and therefore require https.
+const isTrial = process.env.APP_VARIANT === "trial";
+
+const config: ExpoConfig = {
+  ...({
     "name": "សុខភាព AI",
     "slug": "health-ai-kh",
     "scheme": "healthaikh",
@@ -28,8 +35,10 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single"
-    },
-    "plugins": [
+    }
+  } as ExpoConfig),
+  plugins: [
+    ...([
       "expo-router",
       "expo-secure-store",
       "expo-font",
@@ -42,6 +51,9 @@
           "microphonePermission": false
         }
       ]
-    ]
-  }
-}
+    ] as NonNullable<ExpoConfig["plugins"]>),
+    ["expo-build-properties", { android: { usesCleartextTraffic: isTrial } }],
+  ],
+};
+
+export default config;

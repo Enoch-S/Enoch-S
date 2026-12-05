@@ -30,6 +30,23 @@ health-app/
 - **双语**：界面文案全部有高棉语和英语两套，AI 用用户发消息的语言回复。内置 Noto Sans Khmer 字体，各机型显示一致。
 - **安全与成本**：登录限流、每人每天消息上限（默认 60 条）、用户之间数据隔离、App 内可删除问诊记录和整个账号。
 
+## 用试用版 APK 快速体验
+
+App 只是界面，问诊要连到后端才能用。试用时后端跑在你自己的电脑上，手机和电脑连同一个 Wi-Fi：
+
+1. 电脑装好 [Docker Desktop](https://www.docker.com/products/docker-desktop/)，在 `health-app` 目录里运行：
+
+   ```bash
+   docker compose -f docker-compose.demo.yml up -d --build
+   ```
+
+   不需要任何配置。此时 AI 是**演示模式**（固定脚本回复，带 `[Demo]` 标记）。
+   想体验真实 AI，在同目录新建 `.env` 文件写一行 `ANTHROPIC_API_KEY=你的key`，再运行一次上面的命令。
+2. 查电脑的局域网 IP（Windows 在命令行运行 `ipconfig`，看"IPv4 地址"，形如 `192.168.1.20`）。
+   如果手机连不上，检查 Windows 防火墙是否放行了 4000 端口。
+3. 手机安装试用版 APK（需要允许"安装未知来源应用"），打开后点欢迎页底部的 **服务器设置**，
+   填 `192.168.1.20:4000`（换成你的 IP），点"测试并保存"，显示已连接后返回注册即可。
+
 ## 本地运行
 
 需要 Node.js 22+ 和 PostgreSQL 16（或用 Docker 起一个）。
@@ -98,7 +115,7 @@ iOS 和 Android 默认都会拦截明文 HTTP。记得定期备份 `pgdata` 和 
 
 用 Expo 的云端打包服务 EAS，不需要自己装 Android Studio / Xcode：
 
-1. 把 `mobile/app.json` 里的 `com.example.healthaikh` 换成你自己的包名，App 名称和图标也在这里改。
+1. 把 `mobile/app.config.ts` 里的 `com.example.healthaikh` 换成你自己的包名，App 名称和图标也在这里改。
 2. 把 `mobile/eas.json` 里的 `https://api.example.com` 换成你的后端域名。
 3. 打包：
 
@@ -107,9 +124,34 @@ cd mobile
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-这会生成一个可以直接发给别人安装的 APK。上架商店用 `--profile production`，再用
+这会生成一个可以直接发给别人安装的**试用版** APK。上架商店用 `--profile production`，再用
 `npx eas-cli@latest submit` 提交。上架 Google Play 需要开发者账号（一次性 25 美元），
 App Store 需要 Apple 开发者账号（每年 99 美元）。
+
+### 试用版和正式版的区别
+
+试用版（`preview`）比正式版多两样东西，方便在后端地址还没定下来的时候测试：
+
+- 欢迎页多一个"服务器设置"入口，可以在手机上填后端地址（比如电脑的局域网地址
+  `http://192.168.1.20:4000`），点"测试并保存"会先检查能不能连上。
+- 允许明文 HTTP，这样手机可以直接连局域网里没有 HTTPS 的电脑。
+
+正式版（`production`）没有这个入口，后端地址固定为打包时写入的 `EXPO_PUBLIC_API_URL`，并且只允许 HTTPS。
+
+不用 EAS、在自己电脑上打试用版 APK（需要 JDK 17+ 和 Android SDK）：
+
+```bash
+cd mobile
+APP_VARIANT=trial npx expo prebuild --platform android
+```
+
+```bash
+cd android
+APP_VARIANT=trial EXPO_PUBLIC_ALLOW_SERVER_CHANGE=1 ./gradlew assembleRelease
+```
+
+APK 在 `mobile/android/app/build/outputs/apk/release/app-release.apk`。这样打出来的包用的是调试签名，
+只适合试用；将来换成正式签名的版本时，手机上要先卸载试用版。
 
 ## 上线前必须处理的事
 

@@ -34,7 +34,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL ?? "";
   if (!databaseUrl) throw new Error("DATABASE_URL must be set");
 
-  const aiMock = bool(env.AI_MOCK);
+  // "auto" (used by the trial setup) means: scripted replies until an API key is provided.
+  const aiMock = env.AI_MOCK === "auto" ? !env.ANTHROPIC_API_KEY : bool(env.AI_MOCK);
   if (aiMock && isProduction) {
     throw new Error("AI_MOCK returns scripted replies and must not be enabled in production");
   }

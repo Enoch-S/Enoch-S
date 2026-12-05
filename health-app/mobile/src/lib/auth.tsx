@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, ApiError, setToken, setUnauthorizedHandler, type User } from "./api";
+import { api, ApiError, loadApiUrl, setToken, setUnauthorizedHandler, type User } from "./api";
 import { getItem, removeItem, setItem } from "./storage";
 
 const TOKEN_KEY = "token";
@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => void signOut());
     void (async () => {
+      await loadApiUrl();
       const stored = await getItem(TOKEN_KEY);
       if (stored) {
         setToken(stored);

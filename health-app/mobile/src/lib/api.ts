@@ -1,4 +1,57 @@
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+import { getItem, removeItem, setItem } from "./storage";
+
+const DEFAULT_API_URL = normalizeUrl(process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000");
+const API_URL_KEY = "apiUrl";
+
+/**
+ * Trial builds let the tester point the app at their own server from the
+ * welcome screen. Release builds leave this off, so the address is fixed.
+ */
+export const CAN_CHANGE_SERVER = process.env.EXPO_PUBLIC_ALLOW_SERVER_CHANGE === "1";
+
+let apiUrl = DEFAULT_API_URL;
+
+function normalizeUrl(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+}
+
+export function getApiUrl(): string {
+  return apiUrl;
+}
+
+/** Loads the address saved on this phone, if this build allows changing it. Call once at startup. */
+export async function loadApiUrl(): Promise<void> {
+  if (!CAN_CHANGE_SERVER) return;
+  const stored = await getItem(API_URL_KEY);
+  if (stored) apiUrl = stored;
+}
+
+/** Saves a new server address, or goes back to the built-in one when given an empty string. */
+export async function saveApiUrl(value: string): Promise<string> {
+  if (value.trim()) {
+    apiUrl = normalizeUrl(value);
+    await setItem(API_URL_KEY, apiUrl);
+  } else {
+    apiUrl = DEFAULT_API_URL;
+    await removeItem(API_URL_KEY);
+  }
+  return apiUrl;
+}
+
+/** True if a server of this app answers at the address. */
+export async function checkServer(value: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${normalizeUrl(value)}/health`, { signal: controller.signal });
+    return res.ok && ((await res.json()) as { ok?: boolean }).ok === true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export type Language = "km" | "en";
 export type Urgency = "emergency" | "urgent" | "soon" | "self_care";
@@ -83,7 +136,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(API_URL + path, {
+    res = await fetch(apiUrl + path, {
       method,
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -136,5 +189,5 @@ export const api = {
 };
 
 export function imageUrl(path: string): string {
-  return API_URL + path;
+  return apiUrl + path;
 }
